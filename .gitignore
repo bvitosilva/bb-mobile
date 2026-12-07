@@ -1,0 +1,18 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Godot 4 (Phase 1)
+.godot/
+*.tmp
+*.export_presets_bak
+build/
+*.apk
+*.aab
+*.keystore
+
+# Node / Local tooling (optional)
+node_modules/
+.env
