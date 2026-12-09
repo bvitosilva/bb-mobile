@@ -4,7 +4,7 @@ Not legal advice. Items marked VERIFY need a qualified lawyer or primary-source 
 
 | Risk | Why it matters | Mitigation |
 |---|---|---|
-| **Name** | "Bishi Bashi" is Konami's franchise. "Bish Bash" is close enough to confuse. | Treat the name as a placeholder. Pick a clearly different name before any public release, store listing or marketing. Mention the inspiration only descriptively, never in the product name or store keywords. VERIFY trademark search. |
+| **Name** | The earlier working title was too close to a Konami franchise name; vito renamed it to "Mainan Gabut" (working title). | Run a trademark search on "Mainan Gabut" before any public release or store listing. Mention the inspiration only descriptively, never in the name or store keywords. VERIFY. |
 | **Copying** | Game rules/mechanics are generally not protected, but art, audio, characters, text and distinctive look and feel are (cf. Konami v. Roxor). | Original concepts and all assets made by vito. No ripped sprites, sounds or names. No 1:1 mini-game mapping to the source game (the old GDD's mapping was removed). |
 | **Nintendo reference** | Style inspiration only. | No Clubhouse Games assets, UI layouts, icons or sounds. |
 | **Third-party assets** | Fonts, music, sfx and AI-generated art carry licences. | Keep a `docs/ASSET_LICENSES.md` once real assets exist; only CC0/own/commissioned work; check AI-tool terms. |

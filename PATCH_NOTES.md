@@ -1,5 +1,11 @@
 # Patch notes
 
+## 2026-12-09 (update)
+### Changed
+- ROADMAP.md: net model now trusts client-reported scores, fixed-timestep sim, server-synced start time.
+- Renamed working title to "Mainan Gabut" across README and docs; RISKS.md name row updated.
+- Adventure target length set to 10 to 15 minutes, starting at 10 stages.
+
 ## 2026-12-09
 ### Added
 - docs/ROADMAP.md: architecture and new phase plan (prototype, online 1v1, Adventure, Android, content).

@@ -6,7 +6,7 @@ Status: planning only. No code until the grill and architecture review are done.
 - **Shared core (JS modules, no DOM)**: `MatchManager`, mini-game logic, seeded RNG, scoring. Runs on both phones and on the server.
 - **Renderer/input layer (browser)**: draws one lane per player and maps touch to abstract inputs. Kept separate so the 2D look can later be swapped for 3D.
 - **Relay server (Node + WebSocket)**: room codes, message passing, stage-result authority, reconnect handling. Never renders.
-- **Net model**: no frame sync. Each phone simulates locally from a shared seed, sends inputs or score updates; the server settles who won each stage. Disconnect: stage pauses 10 s, then the remaining player wins and may continue vs CPU.
+- **Net model**: no frame sync. Each phone simulates locally from a shared seed with fixed-timestep logic, and reports its final score; the server trusts reported scores and only compares them (decided with vito; add verification only if public rankings ever exist). The server sends a start time and phones sync clocks to it so both start together. Disconnect: stage pauses 10 s, then the remaining player wins and may continue vs CPU.
 - **i18n**: single dictionary, `id` default, `en` toggle.
 - **Placeholders**: shapes and generated beeps behind an asset manifest so vito's final art/audio drops in without code changes.
 

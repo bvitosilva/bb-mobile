@@ -1,4 +1,4 @@
-# Bish Bash Mobile (working title)
+# Mainan Gabut (working title)
 
 An original 1v1 arcade party game for phones: 10 to 30 second micro-games, each player on their own phone in landscape with a shared split screen, joined with a room code. Indonesian by default, English toggle.
 

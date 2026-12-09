@@ -1,6 +1,6 @@
 # Game Design Document (v2, reset 2026-12-09)
 
-Working title: **Bish Bash Mobile**. An original 1v1 arcade party game for phones, inspired in spirit by fast micro-game compilations. Not a clone: no names, characters, art, audio or mini-game concepts are taken from any existing game.
+Working title: **Mainan Gabut** (name chosen by vito; still needs a trademark check before release). An original 1v1 arcade party game for phones, inspired in spirit by fast micro-game compilations. Not a clone: no names, characters, art, audio or mini-game concepts are taken from any existing game.
 
 ## Pillars
 1. **Zero-barrier onboarding.** Every mini-game is understood in under 3 seconds: bold icon, one verb, looping demo.
@@ -29,7 +29,7 @@ Indonesian by default, English toggle available at any time (including mid-match
 
 ## Modes
 - **Free Play (build first).** Host picks any mini-game from a card grid (or Random). One stage, 1v1. No hearts, no points.
-- **Adventure (later).** 10 randomly drawn stages (no repeats until the pool runs out), about 8 to 10 minutes; length is tunable. Each player has 3 hearts. The loser of each stage loses a heart. Winning a stage awards base points plus a performance bonus (values tuned later). At 0 hearts a prompt offers a **free revival** (refills to 3 hearts, once per match, no point cost); declining ends that player's run. After all stages, the player still alive wins; otherwise higher points win.
+- **Adventure (later).** Target length 10 to 15 minutes. Start with 10 randomly drawn stages (no repeats until the pool runs out), then tune the count up if matches run short. Each player has 3 hearts. The loser of each stage loses a heart. Winning a stage awards base points plus a performance bonus (values tuned later). At 0 hearts a prompt offers a **free revival** (refills to 3 hearts, once per match, no point cost); declining ends that player's run. After all stages, the player still alive wins; otherwise higher points win.
 
 ## Mini-game archetypes (catalog lives in the ideas thread, not here)
 - Pure speed / mashing: alternate two zones fast.
