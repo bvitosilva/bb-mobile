@@ -1,15 +1,13 @@
-# Bishi Bash Mobile
+# Mainan Gabut (working title)
 
-A frantic, humorous 2-player competitive party game inspired by PlayStation 1's *Bishi Bashi Special*, built for Android mobile.
+An original 1v1 arcade party game for phones: 10 to 30 second micro-games, each player on their own phone in landscape with a shared split screen, joined with a room code. Indonesian by default, English toggle.
 
-## Project Status
+## Status
+Planning and documentation only. No code yet.
 
-- **Current Stage:** Planning & Documentation (`docs/`)
-- **Phase 0 (Next):** Zero-build HTML5 Prototype (playable in desktop & Android mobile browsers, mirrored 1:1 to Godot 4 architecture)
-- **Phase 1:** Godot 4 (GDScript) port for native Android `.apk` builds & full mini-game expansion
-- **Phase 2:** 2-Player Online Room-Code Multiplayer
-
-## Documentation
-
-- [Game Design Document](docs/GDD.md) — Core rules, 3-button controls, Casual & Challenge (1–3 Hearts) modes, sensory feedback, 60-second walkthrough, 8 starter mini-games, and ~85 PS1 mini-game feasibility mapping.
-- [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) — Technical architecture mapping Phase 0 (HTML5) → Phase 1 (Godot 4) → Phase 2 (Online Relay).
+## Docs
+- [Game Design Document](docs/GDD.md)
+- [Roadmap and architecture](docs/ROADMAP.md)
+- [Legal and long-term risks](docs/RISKS.md)
+- [Decision 0001: HTML5 + Capacitor](docs/decisions/0001-html5-capacitor.md)
+- [Patch notes](PATCH_NOTES.md)
