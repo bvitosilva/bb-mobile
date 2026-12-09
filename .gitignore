@@ -16,3 +16,5 @@ build/
 # Node / Local tooling (optional)
 node_modules/
 .env
+
+dist/

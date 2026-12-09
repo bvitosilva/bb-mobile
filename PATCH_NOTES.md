@@ -1,5 +1,19 @@
 # Patch notes
 
+## 2026-12-09 (v0 prototype)
+### Added
+- v0 prototype scaffold: TypeScript + Vite + Vitest (`npm test`, `npm run typecheck`, `npm run build`).
+- `src/core` (no DOM): seeded RNG, fixed-timestep stepper (16 ms), Match state machine (3 s flash-card intro, play, 5 s mash tie-breaker, result), CPU brains with Easy/Normal/Hard, ID/EN dictionary (Indonesian default).
+- 4 placeholder mini-games: Letuskan Balon (tap mash), Panjat Tangga (alternate left/right), Hentikan Jarum (timing), Mana yang Beda? (odd one out), plus the mash tie-breaker.
+- `src/ui`: landscape split-screen canvas, plain flat-colour placeholders, menu (game, difficulty, language), result screen, control hint every round, tap to lane mapping.
+- 77 tests, written before the code they cover.
+- GitHub Actions CI (`.github/workflows/ci.yml`): type check, tests and build on every push and pull request.
+### Fixed
+- Hentikan Jarum: tapping the instant a round started gave a perfect score (spamming scored 300/300). The hand now starts each round at a seeded offset, same for both lanes.
+### Notes for vito
+- All looks are plain placeholders; no audio yet (needs your call on the asset manifest and sounds).
+- Free Play only, 1 vs CPU, P1 on the left. No hearts or points yet.
+
 ## 2026-12-09 (update)
 ### Changed
 - ROADMAP.md: net model now trusts client-reported scores, fixed-timestep sim, server-synced start time.
