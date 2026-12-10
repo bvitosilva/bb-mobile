@@ -12,8 +12,14 @@ export type VerdictResult =
  * Who decides the outcome. Locally the scores are compared; online the server answers.
  * Returns null while the answer is still pending.
  */
+/** How the local round ended: ms of play when it finished, and whether it hit the score cap. */
+export interface RoundInfo {
+  atMs: number;
+  capped: boolean;
+}
+
 export interface Verdict {
-  decide(stage: Stage, scores: readonly [number, number]): VerdictResult | null;
+  decide(stage: Stage, scores: readonly [number, number], info: RoundInfo): VerdictResult | null;
 }
 
 export const localVerdict: Verdict = {

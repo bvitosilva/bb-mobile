@@ -1,5 +1,20 @@
 # Patch notes
 
+## Unreleased (Phase 1 online 1v1, tasks 1-4: server logic, no network yet)
+### Added
+- `src/net/protocol.ts`: messages now carry names (1-20 letters, digits, dash), scores carry `atMs` and `capped`, plus `lobby`, `end{stage}`, `closed` and `room{players:[{name}]}`.
+- `src/net/rooms.ts` (`RoomManager`, pure, injected clock and timers): 4-letter room codes, create and join, 10 min idle expiry, ping/pong server clock.
+- Stage flow: host-only start (needs 2 players), shared seed and `startAt = now + 3.5 s`, scores validated against `scoreCap`, higher score wins, both capped means smaller `atMs` wins, equal scores start a 5 s mash tie-breaker, equal again is a draw, missing score counts 0 after duration + 5 s. Taps relay to the opponent only (withheld for the clock game). Rematch needs both votes and reshuffles the game; only the host can return to the lobby.
+- Disconnects: a drop mid-game pauses for 60 s; returning restores the lane and replays the round from its flash card; a guest who stays away is removed (host back to lobby); a host who stays away sends everyone to the title screen (`closed`). A guest drop in the lobby removes them at once; a host drop in the lobby closes the room.
+- `server/index.ts` + `server/limits.ts` (`npm run server`, port 8787 or `PORT`): thin `ws` relay over `RoomManager`; per-connection token bucket (burst 120, 60/s) with `rate_limited` and a drop after 5 refusals, 2 KB message cap, max 200 rooms (`server_full`). `ws`, `@types/ws`, `tsx` added as dev dependencies.
+- `src/net/client.ts` (`NetClient`, `ClockSync`, lowest-latency ping sample) and `parseServerMessage` (the browser validates what the server sends).
+- `src/net/online.ts` (`RemoteOpponent`, `ServerVerdict`) and `src/net/session.ts` (`OnlineSession`): one phone's room state and Match per stage, taps forwarded, `end` stops the round, restart after a reconnect. Core hooks: `Match.endRound()`, `Verdict.decide` now also gets `{atMs, capped}`.
+- Placeholder online screens (`src/ui/online-ui.ts`, wired in `main.ts`): "Lawan Teman" opens Create room / Join with code, then a lobby (code, both names, host picks the game), play with the opponent's lane mirrored live, reveal, result with Main lagi (both must vote) and host-only Kembali ke ruang. Paused text while the friend is gone; host loss returns to the friend screen. 16 new i18n keys (ID and EN).
+- 29 new tests (212 in total) plus a two-browser run (host and guest on localhost) that played a full balloon round and showed matching results.
+### Known limits (v0)
+- The Clock game online: the opponent's hand is not shown (taps are withheld on purpose), only the server result counts.
+- The server URL is `ws://<page host>:8787` unless `VITE_SERVER_URL` is set; no hosting yet, so friends can only play over the same network until a relay is deployed.
+
 ## 2026-12-10 (art batch 2: P01-P03, P22-P43)
 ### Added
 - Home, game picker and score-reveal backdrops (`public/art/home-bg.png`, `game-picker-bg.png`, `score-reveal-bg.png`) wired into the home screen, game menu and reveal.

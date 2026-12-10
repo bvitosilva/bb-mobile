@@ -98,8 +98,18 @@ export class Match {
     this.askVerdict();
   }
 
+  /** End the current round now with the scores as they are (online: the other phone hit the cap). */
+  endRound(): void {
+    this.round.endNow();
+  }
+
   private askVerdict(): void {
-    const r = this.verdict.decide(this.stage, this.round.scores);
+    const def = this.activeDef;
+    const info = {
+      atMs: def.durationMs - this.round.timeLeftMs,
+      capped: this.round.scores[this.localLane] >= def.scoreCap,
+    };
+    const r = this.verdict.decide(this.stage, this.round.scores, info);
     if (!r) return;
     this.waiting = false;
     if (r.kind === 'tiebreak') {
