@@ -43,6 +43,11 @@ export class Round {
     return this.game.view();
   }
 
+  /** Finish the round now (the opponent reached the cap). No effect during the flash card. */
+  endNow(): void {
+    if (this.phase === 'play') this.phase = 'done';
+  }
+
   /** Advance one fixed step with this step's local taps. */
   step(localTaps: readonly TapInput[]): void {
     if (this.phase === 'intro') {

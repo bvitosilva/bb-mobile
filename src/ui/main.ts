@@ -9,6 +9,7 @@ import { toLaneTap } from './input';
 import { REVEAL_MS } from './reveal';
 import { SCREEN_ART, UI_ART } from './art';
 import { H, render, renderReveal, W } from './render';
+import { connectOnline, errorText, friendPanel, lobbyPanel, type Online } from './online-ui';
 
 const i18n = createI18n();
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,14 +20,16 @@ const resultEl = $('result');
 const titleEl = $('title');
 const modeEl = $('mode');
 const homeEl = $('home');
+const friendEl = $('friend');
+const lobbyEl = $('lobby');
 const playerName = defaultPlayerName(new Rng((Math.random() * 2 ** 32) >>> 0));
 const names = () => ({ you: playerName, opponent: i18n.t('cpu.name') });
 
 let difficulty: Difficulty = 'normal';
 const DIFFICULTY_KEY = { easy: 'difficulty.easy', normal: 'difficulty.normal', hard: 'difficulty.hard' } as const satisfies Record<Difficulty, TextKey>;
 /** Exactly one full-screen panel is visible at a time (none while a game is being played). */
-type Screen = 'title' | 'home' | 'mode' | 'menu' | 'result' | 'play';
-const panels: Record<Exclude<Screen, 'play'>, HTMLElement> = { title: titleEl, home: homeEl, mode: modeEl, menu, result: resultEl };
+type Screen = 'title' | 'home' | 'mode' | 'menu' | 'friend' | 'lobby' | 'result' | 'play';
+const panels: Record<Exclude<Screen, 'play'>, HTMLElement> = { title: titleEl, home: homeEl, mode: modeEl, menu, friend: friendEl, lobby: lobbyEl, result: resultEl };
 function show(screen: Screen) {
   for (const [name, panel] of Object.entries(panels)) panel.hidden = name !== screen;
   if (screen !== 'play') current = null;
@@ -79,22 +82,75 @@ function showHome() {
   homeEl.replaceChildren(
     pic(SCREEN_ART.home, 'bg'),
     choice('14%', UI_ART.iconSolo, UI_ART.btnSolo, 'home.solo', showMode),
-    choice('54%', UI_ART.iconDuo, UI_ART.btnFriend, 'home.friend', friendSoon),
+    choice('54%', UI_ART.iconDuo, UI_ART.btnFriend, 'home.friend', () => showFriend()),
   );
-  const toast = el('div');
-  toast.id = 'home-toast';
-  toast.hidden = true;
-  place(toast, { left: '50%', bottom: '8%', transform: 'translateX(-50%)' });
-  homeEl.append(toast);
 }
 
-let homeToastTimer: number | undefined;
-function friendSoon() {
-  const t = $('home-toast');
-  t.textContent = i18n.t('mode.soon');
-  t.hidden = false;
-  clearTimeout(homeToastTimer);
-  homeToastTimer = window.setTimeout(() => (t.hidden = true), 1500);
+// ---- online (Lawan Teman) ----
+let online: Online | null = null;
+let onlineResultShown = false;
+
+function leaveOnline() {
+  online?.client.close();
+  online = null;
+}
+
+function showFriend(status = '') {
+  leaveOnline();
+  friendPanel(friendEl, i18n, el, { status, onBack: showHome, onCreate: () => startOnline(null), onJoin: (code) => startOnline(code) });
+  show('friend');
+}
+
+function startOnline(code: string | null) {
+  friendPanel(friendEl, i18n, el, { status: i18n.t('online.connecting'), onBack: showHome, onCreate: () => {}, onJoin: () => {} });
+  online = connectOnline({
+    name: playerName,
+    onChange: refreshOnline,
+    onDown: () => {
+      const wasPlaying = online !== null;
+      online = null;
+      if (wasPlaying) showFriend(i18n.t('online.failed'));
+    },
+    onReady: ({ session }) => (code ? session.join(code) : session.create()),
+  });
+}
+
+/** Called after every server message: pick the panel that matches the session. */
+function refreshOnline() {
+  const s = online?.session;
+  if (!s) return;
+  if (s.error && s.state === 'idle') return showFriend(errorText(i18n, s.error));
+  if (s.state === 'closed') return showFriend();
+  if (s.state === 'lobby') {
+    onlineResultShown = false;
+    lobbyPanel(lobbyEl, i18n, el, s, { onPick: (id) => s.start(id), onLeave: () => showFriend() });
+    return show('lobby');
+  }
+  if (s.state === 'playing') {
+    onlineResultShown = false;
+    pending = [];
+    show('play');
+  }
+}
+
+function showOnlineResult(online: Online) {
+  const s = online.session;
+  const r = s.result!;
+  const title = r.winner === 'draw' ? 'result.draw' : r.winner === s.lane ? 'result.win' : 'result.lose';
+  const [mine, theirs] = [r.scores[s.lane], r.scores[1 - s.lane as 0 | 1]];
+  resultEl.replaceChildren(
+    el('h2', i18n.t(title)),
+    el('p', `${s.players[s.lane] ?? ''} ${i18n.t('result.score', { n: mine })} · ${s.players[1 - s.lane] ?? ''} ${i18n.t('result.score', { n: theirs })}`),
+    ...(r.tiebreak ? [el('p', i18n.t('result.tiebreak'))] : []),
+  );
+  const row = el('div');
+  row.className = 'row';
+  row.append(el('button', i18n.t('result.again'), () => s.rematch()));
+  if (s.lane === 0) row.append(el('button', i18n.t('online.lobby'), () => s.toLobby()));
+  resultEl.append(row, el('p', i18n.t('online.waitvote')));
+  (resultEl.lastElementChild as HTMLElement).hidden = true;
+  row.firstElementChild?.addEventListener('click', () => ((resultEl.lastElementChild as HTMLElement).hidden = false));
+  show('result');
 }
 
 function showMode() {
@@ -195,7 +251,32 @@ let revealStart: number | null = null;
 function frame(now: number) {
   const steps = stepper.advance(now - last);
   last = now;
-  if (current) {
+  const sess = online?.session;
+  if (sess?.match && (sess.state === 'playing' || (sess.state === 'result' && !onlineResultShown))) {
+    const match = sess.match;
+    for (let i = 0; i < steps; i++) {
+      sess.step(pending, now);
+      pending = [];
+    }
+    const nm = { you: sess.players[0] ?? playerName, opponent: sess.players[1] ?? '' }; // names in lane order (left, right)
+    if (match.result) {
+      revealStart ??= now;
+      renderReveal(ctx, match.result.scores, match.result.winner, now - revealStart, nm);
+      if (now - revealStart >= REVEAL_MS + 400 && sess.state === 'result') {
+        onlineResultShown = true;
+        showOnlineResult(online!);
+      }
+    } else {
+      revealStart = null;
+      render(ctx, match, i18n, nm);
+      if (sess.paused) {
+        ctx.fillStyle = '#222';
+        ctx.font = 'bold 40px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(i18n.t('online.paused'), W / 2, H / 2);
+      }
+    }
+  } else if (current) {
     const { def, match } = current;
     for (let i = 0; i < steps; i++) {
       match.step(pending);
