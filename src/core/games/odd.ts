@@ -42,7 +42,7 @@ class OddGame extends TimedGame {
   private readonly lock: [number, number] = [0, 0];
 
   constructor(private readonly seed: number) {
-    super(odd.durationMs);
+    super(odd.durationMs, odd.scoreCap);
   }
 
   protected onStep(dtMs: number, taps: readonly TapInput[]): void {
@@ -81,7 +81,7 @@ export const odd: MiniGameDef = {
   verbKey: 'game.odd.verb',
   hintKey: 'game.odd.hint',
   durationMs: 20_000,
-  maxScore: 140, // one correct tap every 144 ms for 20 s (about 140)
+  scoreCap: 10, // correct answers
   cpu(d, seed) {
     const rng = cpuRng(seed);
     const nextDelay = () => CPU_DELAY_MS[d] * (0.7 + 0.6 * rng.next());

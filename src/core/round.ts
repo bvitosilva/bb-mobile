@@ -1,3 +1,4 @@
+import { TapLimiter } from './tap-limiter';
 import type { GameInstance, GameView, Lane, Opponent, TapInput } from './types';
 
 export const STEP_MS = 16;
@@ -19,6 +20,7 @@ export class Round {
   private introElapsed = 0;
   private readonly localLane: Lane;
   private readonly opponent: Opponent | null;
+  private readonly limiter = new TapLimiter();
 
   constructor(
     private readonly game: GameInstance,
@@ -49,8 +51,9 @@ export class Round {
       return;
     }
     if (this.phase === 'done') return;
+    const mine = localTaps.filter((t) => t.lane === this.localLane);
     const taps = [
-      ...localTaps.filter((t) => t.lane === this.localLane),
+      ...mine.slice(0, this.limiter.take(mine.length, STEP_MS)),
       ...(this.opponent ? this.opponent.act(this.game, STEP_MS) : []),
     ];
     this.game.step(STEP_MS, taps);

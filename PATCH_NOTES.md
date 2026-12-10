@@ -1,5 +1,26 @@
 # Patch notes
 
+## 2026-12-10 (GDD v3 pass, clock rebuild, review fixes, Phase 1 Task 1)
+### Changed (GDD v3 pass on the v0 prototype)
+- Score caps with early finish: each game has `scoreCap`; reaching it ends the round for both players and scores are clamped to it. Balloon and Ladder now last at most 10 s (caps 6 pops / 45 rungs), Odd cap 10 correct. `maxScore` is renamed `scoreCap`. Cap numbers are first guesses for vito to tune.
+- Tap-rate limit: local taps above 15 per second are dropped (small burst of 3 allowed for multi-finger), new `TapLimiter` used by `Round`.
+- Scores are hidden while playing (no numbers in the lanes, only progress), then revealed side by side with a 2.5 s count-up and a small slam (`src/ui/reveal.ts`), then the result panel.
+- CPU opponent is named Ilham (one i18n string `cpu.name`); the player gets a default name `Penantang-NNNN`. HUD shows both names.
+- CPU acts more human: it hesitates now and then, and the ladder CPU sometimes taps the same side twice.
+- Home screen after the title: "Main Sendiri" goes on to mode select; "Lawan Teman" shows "Segera hadir!" until online play exists. Plain placeholder buttons, look is vito's call.
+- Phase 1 plan revised to GDD v3 and vito's answers (rematch votes must match, host disconnect sends everyone to the title) (names, caps and `atMs` for early finish, 60 s reconnect pause, host-only game pick and rematch, solo needs no room code).
+- Clock stopper rebuilt to vito's description (Hyper Bishi Bashi style): the hand runs one "hour" from 00:00; whoever stops closer to 01:00 wins a point (01:59 beats 01:51), then 01:00 to 02:00 and so on. Each hour is faster (2.6 s, then x0.82 each round, floor 0.45 s). Ends at 5 round wins or 20 s. A lane that never stops loses the round. The opponent's stopped hand is hidden until the round is shown (otherwise the second player could copy it). The old instant-tap exploit is gone by design (the target is at the end of the lap). All numbers are first guesses to tune.
+- Tests: 143.
+### Changed (code review and architecture)
+- Code-quality review fixes (`/thermo-nuclear-code-quality-review`), behaviour unchanged:
+  - `Match` takes `opponents: (def, stage) => Opponent | null` (default `cpuOpponents(difficulty, seed)`) instead of a three-way `opponent` option, so every stage gets a fresh opponent adapter; removed the non-null assertions and added `Match.activeDef`, which replaces three "tie-breaker or main game" conditionals in the renderer.
+  - `main.ts`: one `show(screen)` function toggles the panels instead of each screen hiding the others by hand; the difficulty key is a typed map instead of a string cast.
+  - Clock stopper now extends the shared timed-game base instead of re-implementing scores/elapsed (about 12 lines removed).
+  - `parseClientMessage` rejects over-long strings before encoding them.
+  - Tests: 117 passed.
+### Added
+- Phase 1 Task 1: `src/net/protocol.ts`, the client/server message types and `parseClientMessage` (rejects bad JSON, over 2048 bytes, unknown types, bad fields, scores that are negative or not whole numbers, taps outside the lane, bad room codes). Room codes use 23 letters without I, O, L. 12 new tests (115 total).
+
 ## 2026-12-10 (architecture refactor, Phase 1 plan)
 ### Changed
 - Architecture refactor (review candidates 1 and 2), behaviour unchanged for players:

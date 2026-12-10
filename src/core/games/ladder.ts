@@ -14,12 +14,14 @@ export interface LadderView {
 }
 
 const CPU_TAPS_PER_SECOND = { easy: 3, normal: 5, hard: 7 } satisfies Record<Difficulty, number>;
+/** Chance that a CPU tap lands on the same side as the last one, so it doesn't climb. */
+const CPU_STUMBLE_CHANCE = { easy: 0.15, normal: 0.08, hard: 0.03 } satisfies Record<Difficulty, number>;
 
 class LadderGame extends TimedGame {
   private readonly last: [Side | null, Side | null] = [null, null];
 
   constructor() {
-    super(ladder.durationMs);
+    super(ladder.durationMs, ladder.scoreCap);
   }
 
   protected onStep(_dt: number, taps: readonly TapInput[]): void {
@@ -46,15 +48,16 @@ export const ladder: MiniGameDef = {
   titleKey: 'game.ladder.title',
   verbKey: 'game.ladder.verb',
   hintKey: 'game.ladder.hint',
-  durationMs: 15_000,
-  maxScore: 320, // about 21 taps/s for 15 s, every tap a climb
+  durationMs: 10_000,
+  scoreCap: 45, // rungs
   cpu(d, seed) {
-    const tapper = new RateTapper(CPU_TAPS_PER_SECOND[d], cpuRng(seed));
+    const rng = cpuRng(seed);
+    const tapper = new RateTapper(CPU_TAPS_PER_SECOND[d], rng);
     let left = true;
     return {
       act: (_g, dt) =>
         Array.from({ length: tapper.take(dt) }, () => {
-          left = !left;
+          if (rng.next() >= CPU_STUMBLE_CHANCE[d]) left = !left;
           return cpuTap(left ? 0.1 : 0.9);
         }),
     };

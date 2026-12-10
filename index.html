@@ -19,7 +19,9 @@
       /* invisible tap target over the "Main Yuk!" pill baked into the art (pill is ~38-62% x, 74-86% y) */
       .hit { position: absolute; background: transparent; border: 0; padding: 0; border-radius: 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
       #toast { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); background: #555; color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 20px; }
-      #toast[hidden] { display: none; }
+      #toast[hidden], #home-toast[hidden] { display: none; }
+      #home-toast { background: #555; color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 20px; }
+      #home button { min-width: 260px; font-size: 24px; padding: 16px 24px; }
       .start-hit { position: absolute; left: 38%; top: 73.5%; width: 24.5%; height: 13%; background: transparent; border: 0; padding: 0; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
       h1, h2, p { margin: 0; }
       #rotate { position: fixed; inset: 0; background: #222; color: #fff; display: none; align-items: center; justify-content: center; font-size: 24px; text-align: center; z-index: 9; }
@@ -33,6 +35,11 @@
         <div id="title" class="panel title" hidden>
           <img src="./art/title.png" alt="Mainan Gabut" draggable="false" />
           <button id="start" class="start-hit"></button>
+        </div>
+        <div id="home" class="panel" hidden>
+          <button id="home-solo"></button>
+          <button id="home-friend"></button>
+          <div id="home-toast" hidden></div>
         </div>
         <div id="mode" class="panel title" hidden>
           <img src="./art/mode-select.png" alt="" draggable="false" />

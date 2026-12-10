@@ -19,7 +19,7 @@ class BalloonGame extends TimedGame {
   private readonly idx: [number, number] = [0, 0];
 
   constructor(seed: number) {
-    super(balloon.durationMs);
+    super(balloon.durationMs, balloon.scoreCap);
     const rng = new Rng(seed);
     this.needed = Array.from({ length: POP_COUNT }, () => rng.int(8, 14));
   }
@@ -50,8 +50,8 @@ export const balloon: MiniGameDef = {
   titleKey: 'game.balloon.title',
   verbKey: 'game.balloon.verb',
   hintKey: 'game.balloon.hint',
-  durationMs: 15_000,
-  maxScore: 40, // 20 taps/s for 15 s is 300 taps; a balloon needs at least 8
+  durationMs: 10_000,
+  scoreCap: 6, // pops; a fast masher gets there in about 8 s
   cpu: (d, seed) => mashBrain(CPU_TAPS_PER_SECOND[d], seed),
   create: (seed) => new BalloonGame(seed),
 };

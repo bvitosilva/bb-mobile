@@ -37,8 +37,8 @@ export interface MiniGameDef {
   verbKey: TextKey;
   hintKey: TextKey;
   durationMs: number;
-  /** Highest score a human could plausibly reach. The online server rejects anything above it. */
-  maxScore: number;
+  /** Highest score a player can reach. Reaching it ends the round early; the online server rejects anything above it. */
+  scoreCap: number;
   create(seed: number): GameInstance;
   /** The CPU opponent for this game (plays lane 1). */
   cpu(difficulty: Difficulty, seed: number): Opponent;

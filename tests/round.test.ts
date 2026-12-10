@@ -53,4 +53,21 @@ describe('Round', () => {
     expect(r.timeLeftMs).toBeLessThan(4200);
     expect(r.timeLeftMs).toBeGreaterThan(3800);
   });
+
+  it('drops local taps beyond the humanly possible rate (auto-clicker guard)', () => {
+    const r = new Round(mash.create(1), { durationMs: mash.durationMs });
+    stepFor(r, INTRO_MS + STEP_MS);
+    for (let i = 0; i < 62; i++) r.step(Array.from({ length: 50 }, () => tap(0))); // about 1 s of 50 taps per step
+    expect(r.scores[0]).toBeGreaterThan(10);
+    expect(r.scores[0]).toBeLessThanOrEqual(20); // 15/s plus a small burst
+  });
+
+  it('does not limit the opponent adapter', () => {
+    const opp: Opponent = { act: () => Array.from({ length: 5 }, () => tap(1)) };
+    const r = new Round(mash.create(1), { durationMs: mash.durationMs, opponent: opp });
+    stepFor(r, INTRO_MS); // the last intro step switches to play
+    expect(r.phase).toBe('play');
+    r.step([]);
+    expect(r.scores[1]).toBe(5);
+  });
 });

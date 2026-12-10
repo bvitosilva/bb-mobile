@@ -23,7 +23,7 @@ describe('game registry', () => {
   it('every game owns a CPU brain and a score ceiling', () => {
     for (const g of [...GAMES, mash]) {
       expect(typeof g.cpu, g.id).toBe('function');
-      expect(g.maxScore, g.id).toBeGreaterThan(0);
+      expect(g.scoreCap, g.id).toBeGreaterThan(0);
     }
   });
 
@@ -54,7 +54,7 @@ describe('game registry', () => {
     return g.scores[0];
   }
 
-  it('maxScore is not beatable by a superhuman player (so the server can reject anything above it)', () => {
-    for (const g of [...GAMES, mash]) expect(superhuman(g), g.id).toBeLessThanOrEqual(g.maxScore);
+  it('scoreCap is not beatable by a superhuman player (so the server can reject anything above it)', () => {
+    for (const g of [...GAMES, mash]) expect(superhuman(g), g.id).toBeLessThanOrEqual(g.scoreCap);
   });
 });
