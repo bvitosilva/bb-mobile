@@ -1,6 +1,6 @@
 import type { I18n } from '../core/i18n';
 import type { Match } from '../core/match';
-import { ART } from './art';
+import { ART, SCREEN_ART, UI_ART } from './art';
 import { REVEAL_MS, revealValue } from './reveal';
 import type { GameView } from '../core/types';
 
@@ -27,6 +27,17 @@ const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
 for (const a of Object.values(ART)) {
   image(a.intro);
   image(a.backdrop);
+}
+image(SCREEN_ART.reveal);
+image(UI_ART.plate.left);
+image(UI_ART.plate.right);
+
+/** Draw an image if loaded, scaled to width w, left edge x (or right edge if alignRight). */
+function drawPlate(c: Ctx, src: string, x: number, y: number, w: number, alignRight = false) {
+  const img = image(src);
+  if (!ready(img)) return;
+  const h = (w * img.naturalHeight) / img.naturalWidth;
+  c.drawImage(img, alignRight ? x - w : x, y, w, h);
 }
 
 function text(c: Ctx, s: string, x: number, y: number, size: number, color = '#222', align: CanvasTextAlign = 'center') {
@@ -150,8 +161,10 @@ export function render(c: Ctx, m: Match, i18n: I18n, names: Names): void {
   drawLane(c, v, 0, 0, m.localLane);
   drawLane(c, v, 1, LANE_W, m.localLane);
 
-  text(c, names.you, 20, 30, 28, '#222', 'left');
-  text(c, names.opponent, W - 20, 30, 28, '#222', 'right');
+  drawPlate(c, UI_ART.plate.left, 6, 0, 220);
+  drawPlate(c, UI_ART.plate.right, W - 6, 0, 220, true);
+  text(c, names.you, 118, 52, 20, '#fff', 'center');
+  text(c, names.opponent, W - 118, 52, 20, '#fff', 'center');
   text(c, `${i18n.t('hud.time')} ${Math.ceil(m.timeLeftMs / 1000)}`, W / 2, 30, 28);
   // control hint, every round
   const hint = m.phase === 'tiebreak' ? i18n.t('tiebreak.banner') : i18n.t(m.activeDef.hintKey);
@@ -160,16 +173,18 @@ export function render(c: Ctx, m: Match, i18n: I18n, names: Names): void {
 
 /** After the round: both scores count up side by side, then the result panel appears. */
 export function renderReveal(c: Ctx, scores: readonly [number, number], winner: 0 | 1 | 'draw', elapsedMs: number, names: Names): void {
-  c.fillStyle = '#f2f2f2';
-  c.fillRect(0, 0, W, H);
+  const bg = image(SCREEN_ART.reveal);
+  if (ready(bg)) c.drawImage(bg, 0, 0, W, H);
+  else {
+    c.fillStyle = '#f2f2f2';
+    c.fillRect(0, 0, W, H);
+  }
   const done = elapsedMs >= REVEAL_MS;
   const pop = done ? 1 + 0.15 * Math.max(0, 1 - (elapsedMs - REVEAL_MS) / 200) : 1; // small slam when the count lands
   ([0, 1] as const).forEach((lane) => {
-    const cx = lane === 0 ? LANE_W / 2 : W - LANE_W / 2;
+    const cx = lane === 0 ? 381 : 901; // podium centres in the reveal art
     const win = done && winner === lane;
     text(c, lane === 0 ? names.you : names.opponent, cx, 160, 36, '#555');
-    text(c, `${revealValue(scores[lane], elapsedMs)}`, cx, 360, Math.round((win ? 200 : 150) * pop), win ? '#c0392b' : '#222');
+    text(c, `${revealValue(scores[lane], elapsedMs)}`, cx, 290, Math.round((win ? 200 : 150) * pop), win ? '#c0392b' : '#222');
   });
-  c.fillStyle = '#888';
-  c.fillRect(LANE_W - 2, 120, 4, H - 240);
 }

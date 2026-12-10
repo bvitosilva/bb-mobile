@@ -1,5 +1,13 @@
 # Patch notes
 
+## 2026-12-10 (art batch 2: P01-P03, P22-P43)
+### Added
+- Home, game picker and score-reveal backdrops (`public/art/home-bg.png`, `game-picker-bg.png`, `score-reveal-bg.png`) wired into the home screen, game menu and reveal.
+- 29 cut-out UI objects in `public/art/ui/` (buttons, icons, game tiles, difficulty badges, nameplates, timer badge, panel, code tile, empty slot, lock, ribbon, flags) made with `tools/cutout.py` (white background removed, shadow kept translucent). Timer, panel, code tile, empty slot, lock, ribbon and flags are loaded in `UI_ART` but not shown yet (lobby and result panels later).
+- Tests that every backdrop and UI object exists and is a real transparent PNG.
+### Changed
+- Home buttons, game picker (tiles on pedestals, difficulty badges with selected ring) and HUD nameplates now use the new art. Text over the slanted plates is a plain placeholder for vito to restyle. The Adu Tap tile and fifth pedestal are not used yet.
+
 ## 2026-12-10 (GDD v3 pass, clock rebuild, review fixes, Phase 1 Task 1)
 ### Changed (GDD v3 pass on the v0 prototype)
 - Score caps with early finish: each game has `scoreCap`; reaching it ends the round for both players and scores are clamped to it. Balloon and Ladder now last at most 10 s (caps 6 pops / 45 rungs), Odd cap 10 correct. `maxScore` is renamed `scoreCap`. Cap numbers are first guesses for vito to tune.
