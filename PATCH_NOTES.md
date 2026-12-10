@@ -1,5 +1,11 @@
 # Patch notes
 
+## 2026-12-10 (design interview)
+### Changed
+- docs/GDD.md is now the master GDD (v3), merged from vito's design interview and the v2 GDD. Changes of rules vs v2: no points in Adventure (hearts decide, mash tie-breaker on a tie), score cap per mini-game with early finish, hidden score until a 2-3 s reveal, full-screen shared-screen games, Ilham as the silent default CPU, 3D isometric look, SFX only.
+### Notes for vito
+- Docs only; no code changed. Build-change requests from your prototype feedback are in GDD section 13.
+
 ## 2026-12-09 (v0 prototype)
 ### Added
 - v0 prototype scaffold: TypeScript + Vite + Vitest (`npm test`, `npm run typecheck`, `npm run build`).
