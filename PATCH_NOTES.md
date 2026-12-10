@@ -48,6 +48,11 @@
 - i18n keys mode.free, mode.adventure, mode.soon. 88 tests in total.
 - `@types/node` dev dependency for the art manifest test.
 - Title screen using vito's art (`public/title.png`, untouched). An invisible tap target sits over the "Main Yuk!" pill in the art and opens the game menu. The art's text is Indonesian only (no English version yet).
+## 2026-12-10 (design interview)
+### Changed
+- docs/GDD.md is now the master GDD (v3), merged from vito's design interview and the v2 GDD. Changes of rules vs v2: no points in Adventure (hearts decide, mash tie-breaker on a tie), score cap per mini-game with early finish, hidden score until a 2-3 s reveal, full-screen shared-screen games, Ilham as the silent default CPU, 3D isometric look, SFX only.
+### Notes for vito
+- Docs only; no code changed. Build-change requests from your prototype feedback are in GDD section 13.
 
 ## 2026-12-09 (v0 prototype)
 ### Added
