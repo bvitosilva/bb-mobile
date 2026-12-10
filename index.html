@@ -7,13 +7,33 @@
     <style>
       html, body { margin: 0; height: 100%; background: #222; color: #222; font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; user-select: none; }
       #stage { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
-      #wrap { position: relative; aspect-ratio: 16 / 9; width: min(100vw, 177.78vh); }
+      #wrap { container-type: size; position: relative; aspect-ratio: 16 / 9; width: min(100vw, 177.78vh); }
       canvas { width: 100%; height: 100%; display: block; background: #f2f2f2; }
       .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #f2f2f2; }
       .panel[hidden] { display: none; }
       .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
       button { font: inherit; font-size: 18px; padding: 10px 18px; border: 2px solid #555; background: #fff; border-radius: 6px; }
       button.on { background: #555; color: #fff; }
+      .title { padding: 0; gap: 0; }
+      .title img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+      /* invisible tap target over the "Main Yuk!" pill baked into the art (pill is ~38-62% x, 74-86% y) */
+      /* art screens: a backdrop image with objects placed on it, sized in container units (cqw) so it scales with the 16:9 frame */
+      .art { padding: 0; gap: 0; justify-content: flex-start; }
+      .art .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+      .art .abs { position: absolute; }
+      .art .label { position: absolute; font-weight: 700; color: #3a2f2a; text-align: center; white-space: nowrap; }
+      .choice { position: absolute; display: flex; flex-direction: column; align-items: center; }
+      .choice img.icon { width: 15cqw; }
+      .art button.obj { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .art button.obj img { display: block; width: 100%; pointer-events: none; }
+      .plate-wrap { position: relative; width: 29cqw; margin-top: -1cqw; }
+      .plate-wrap span { position: absolute; left: 22%; right: 6%; top: 24%; height: 32%; display: flex; align-items: center; justify-content: center; font: 700 2.6cqw system-ui, sans-serif; color: #fff; text-shadow: 0 0.2cqw 0.4cqw rgba(0,0,0,.35); transform: rotate(-17deg); }
+      .hit { position: absolute; background: transparent; border: 0; padding: 0; border-radius: 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      #toast { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); background: #555; color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 20px; }
+      #toast[hidden], #home-toast[hidden] { display: none; }
+      #home-toast { background: #555; color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 20px; }
+      #home button { min-width: 260px; font-size: 24px; padding: 16px 24px; }
+      .start-hit { position: absolute; left: 38%; top: 73.5%; width: 24.5%; height: 13%; background: transparent; border: 0; padding: 0; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
       h1, h2, p { margin: 0; }
       #rotate { position: fixed; inset: 0; background: #222; color: #fff; display: none; align-items: center; justify-content: center; font-size: 24px; text-align: center; z-index: 9; }
       @media (orientation: portrait) { #rotate { display: flex; } }
@@ -23,7 +43,18 @@
     <div id="stage">
       <div id="wrap">
         <canvas id="c" width="1280" height="720"></canvas>
-        <div id="menu" class="panel"></div>
+        <div id="title" class="panel title" hidden>
+          <img src="./art/title.png" alt="Mainan Gabut" draggable="false" />
+          <button id="start" class="start-hit"></button>
+        </div>
+        <div id="home" class="panel art" hidden></div>
+        <div id="mode" class="panel title" hidden>
+          <img src="./art/mode-select.png" alt="" draggable="false" />
+          <button id="mode-free" class="hit" style="left:10%;top:31%;width:37%;height:49%"></button>
+          <button id="mode-adv" class="hit" style="left:53%;top:25%;width:38%;height:60%"></button>
+          <div id="toast" hidden></div>
+        </div>
+        <div id="menu" class="panel art" hidden></div>
         <div id="result" class="panel" hidden></div>
       </div>
     </div>

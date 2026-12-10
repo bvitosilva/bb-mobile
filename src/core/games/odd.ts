@@ -1,6 +1,26 @@
 import { Rng } from '../rng';
-import type { MiniGameDef, OddLane, OddView, TapInput } from '../types';
+import type { Difficulty, MiniGameDef, TapInput } from '../types';
 import { TimedGame } from './base';
+import { cpuRng, cpuTap } from './cpu-kit';
+
+export interface OddLane {
+  cols: number;
+  rows: number;
+  cells: number[]; // colour index per cell
+  score: number;
+  lockedOut: boolean;
+  puzzle: number;
+}
+export interface OddView {
+  kind: 'odd';
+  lanes: [OddLane, OddLane];
+}
+
+/** Index of the one cell whose colour appears exactly once. */
+export const oddIndex = (cells: readonly number[]): number => cells.findIndex((c) => cells.filter((o) => o === c).length === 1);
+
+const CPU_DELAY_MS = { easy: 2500, normal: 1500, hard: 800 } satisfies Record<Difficulty, number>;
+const CPU_MISS_CHANCE = { easy: 0.3, normal: 0.15, hard: 0.05 } satisfies Record<Difficulty, number>;
 
 export const ODD_COLS = 4;
 export const ODD_ROWS = 3;
@@ -22,7 +42,7 @@ class OddGame extends TimedGame {
   private readonly lock: [number, number] = [0, 0];
 
   constructor(private readonly seed: number) {
-    super(odd.durationMs);
+    super(odd.durationMs, odd.scoreCap);
   }
 
   protected onStep(dtMs: number, taps: readonly TapInput[]): void {
@@ -61,5 +81,32 @@ export const odd: MiniGameDef = {
   verbKey: 'game.odd.verb',
   hintKey: 'game.odd.hint',
   durationMs: 20_000,
+  scoreCap: 10, // correct answers
+  cpu(d, seed) {
+    const rng = cpuRng(seed);
+    const nextDelay = () => CPU_DELAY_MS[d] * (0.7 + 0.6 * rng.next());
+    let puzzle = -1;
+    let wait = 0;
+    let delay = 0;
+    return {
+      act(g, dt) {
+        const v = g.view();
+        if (v.kind !== 'odd') return [];
+        const lane = v.lanes[1];
+        if (lane.puzzle !== puzzle) {
+          puzzle = lane.puzzle;
+          wait = 0;
+          delay = nextDelay();
+        }
+        wait += dt;
+        if (lane.lockedOut || wait < delay) return [];
+        const right = oddIndex(lane.cells);
+        const pick = rng.next() < CPU_MISS_CHANCE[d] ? (right + rng.int(1, lane.cells.length - 1)) % lane.cells.length : right;
+        wait = 0;
+        delay = nextDelay();
+        return [cpuTap(((pick % lane.cols) + 0.5) / lane.cols, (Math.floor(pick / lane.cols) + 0.5) / lane.rows)];
+      },
+    };
+  },
   create: (seed) => new OddGame(seed),
 };

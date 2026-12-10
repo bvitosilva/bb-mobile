@@ -1,11 +1,14 @@
 import { GAMES } from '../core/games';
 import { createI18n, type TextKey } from '../core/i18n';
-import { Match } from '../core/match';
-import { STEP_MS } from '../core/match';
+import { Match, STEP_MS } from '../core/match';
+import { defaultPlayerName } from '../core/names';
+import { Rng } from '../core/rng';
 import { FixedStepper } from '../core/stepper';
 import type { Difficulty, MiniGameDef, TapInput } from '../core/types';
 import { toLaneTap } from './input';
-import { H, render, W } from './render';
+import { REVEAL_MS } from './reveal';
+import { SCREEN_ART, UI_ART } from './art';
+import { H, render, renderReveal, W } from './render';
 
 const i18n = createI18n();
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,8 +16,22 @@ const canvas = $<HTMLCanvasElement>('c');
 const ctx = canvas.getContext('2d')!;
 const menu = $('menu');
 const resultEl = $('result');
+const titleEl = $('title');
+const modeEl = $('mode');
+const homeEl = $('home');
+const playerName = defaultPlayerName(new Rng((Math.random() * 2 ** 32) >>> 0));
+const names = () => ({ you: playerName, opponent: i18n.t('cpu.name') });
 
 let difficulty: Difficulty = 'normal';
+const DIFFICULTY_KEY = { easy: 'difficulty.easy', normal: 'difficulty.normal', hard: 'difficulty.hard' } as const satisfies Record<Difficulty, TextKey>;
+/** Exactly one full-screen panel is visible at a time (none while a game is being played). */
+type Screen = 'title' | 'home' | 'mode' | 'menu' | 'result' | 'play';
+const panels: Record<Exclude<Screen, 'play'>, HTMLElement> = { title: titleEl, home: homeEl, mode: modeEl, menu, result: resultEl };
+function show(screen: Screen) {
+  for (const [name, panel] of Object.entries(panels)) panel.hidden = name !== screen;
+  if (screen !== 'play') current = null;
+}
+
 let current: { def: MiniGameDef; match: Match } | null = null;
 let pending: TapInput[] = [];
 
@@ -25,24 +42,111 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', onClick?: 
   return e;
 }
 
+function pic(src: string, className = '') {
+  const i = document.createElement('img');
+  i.src = src;
+  i.alt = '';
+  i.draggable = false;
+  i.className = className;
+  return i;
+}
+function place<T extends HTMLElement>(e: T, css: Partial<CSSStyleDeclaration>) {
+  e.classList.add('abs');
+  Object.assign(e.style, css);
+  return e;
+}
+
+function showTitle() {
+  show('title');
+  $('start').setAttribute('aria-label', i18n.t('menu.play'));
+  $('rotate').textContent = i18n.t('rotate.hint');
+}
+
+function showHome() {
+  show('home');
+  const choice = (left: string, icon: string, plate: string, label: TextKey, onClick: () => void) => {
+    const c = document.createElement('div');
+    c.className = 'choice';
+    c.style.left = left;
+    c.style.top = '24%';
+    const btn = el('button', '', onClick);
+    btn.className = 'obj plate-wrap';
+    btn.setAttribute('aria-label', i18n.t(label));
+    btn.append(pic(plate), el('span', i18n.t(label)));
+    c.append(pic(icon, 'icon'), btn);
+    return c;
+  };
+  homeEl.replaceChildren(
+    pic(SCREEN_ART.home, 'bg'),
+    choice('14%', UI_ART.iconSolo, UI_ART.btnSolo, 'home.solo', showMode),
+    choice('54%', UI_ART.iconDuo, UI_ART.btnFriend, 'home.friend', friendSoon),
+  );
+  const toast = el('div');
+  toast.id = 'home-toast';
+  toast.hidden = true;
+  place(toast, { left: '50%', bottom: '8%', transform: 'translateX(-50%)' });
+  homeEl.append(toast);
+}
+
+let homeToastTimer: number | undefined;
+function friendSoon() {
+  const t = $('home-toast');
+  t.textContent = i18n.t('mode.soon');
+  t.hidden = false;
+  clearTimeout(homeToastTimer);
+  homeToastTimer = window.setTimeout(() => (t.hidden = true), 1500);
+}
+
+function showMode() {
+  show('mode');
+  $('toast').hidden = true;
+  $('mode-free').setAttribute('aria-label', i18n.t('mode.free'));
+  $('mode-adv').setAttribute('aria-label', `${i18n.t('mode.adventure')} (${i18n.t('mode.soon')})`);
+}
+
+let toastTimer: number | undefined;
+function showSoon() {
+  const t = $('toast');
+  t.textContent = i18n.t('mode.soon');
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (t.hidden = true), 1500);
+}
+
+/** Where the four pedestals are on the game picker backdrop (percent of the frame). */
+const PEDESTAL_X = [19, 39.7, 60.3, 80.9];
+
 function showMenu() {
-  current = null;
-  resultEl.hidden = true;
-  menu.hidden = false;
-  menu.replaceChildren(el('h1', i18n.t('menu.title')), el('p', i18n.t('menu.pick')));
-  const games = el('div');
-  games.className = 'row';
-  for (const def of GAMES) games.append(el('button', i18n.t(def.titleKey), () => start(def)));
-  const diff = el('div');
-  diff.className = 'row';
-  for (const d of ['easy', 'normal', 'hard'] as const) {
-    const b = el('button', i18n.t(`difficulty.${d}` as TextKey), () => {
+  show('menu');
+  const label = (text: string, css: Partial<CSSStyleDeclaration>) => {
+    const l = el('div', text);
+    l.className = 'label';
+    return place(l, css);
+  };
+  const nodes: HTMLElement[] = [pic(SCREEN_ART.picker, 'bg'), label(i18n.t('menu.pick'), { left: '50%', top: '4.5%', transform: 'translateX(-50%)', fontSize: '3.4cqw' })];
+  GAMES.forEach((def, i) => {
+    const x = `${PEDESTAL_X[i]}%`;
+    const tile = el('button', '', () => start(def));
+    tile.className = 'obj';
+    tile.setAttribute('aria-label', i18n.t(def.titleKey));
+    tile.append(pic(UI_ART.tile[def.id as keyof typeof UI_ART.tile]));
+    nodes.push(place(tile, { left: x, top: '44%', width: '17.5cqw', transform: 'translate(-50%, -64%)' }));
+    nodes.push(label(i18n.t(def.titleKey), { left: x, top: '63%', transform: 'translateX(-50%)', fontSize: '1.9cqw' }));
+  });
+  // difficulty: three badges, the chosen one gets the ring
+  (['easy', 'normal', 'hard'] as const).forEach((d, i) => {
+    const x = 33 + i * 12;
+    const b = el('button', '', () => {
       difficulty = d;
       showMenu();
     });
-    if (d === difficulty) b.className = 'on';
-    diff.append(b);
-  }
+    b.className = 'obj';
+    b.setAttribute('aria-label', i18n.t(DIFFICULTY_KEY[d]));
+    b.append(pic(UI_ART.badge[d]));
+    nodes.push(place(b, { left: `${x}%`, top: '80%', width: '7.5cqw', transform: 'translateX(-50%)' }));
+    nodes.push(label(i18n.t(DIFFICULTY_KEY[d]), { left: `${x}%`, top: '92%', transform: 'translateX(-50%)', fontSize: '1.6cqw' }));
+    if (d === difficulty) nodes.push(place(pic(UI_ART.badge.selected), { left: `${x}%`, top: '79%', width: '9.5cqw', transform: 'translateX(-50%)', pointerEvents: 'none' }));
+  });
   const lang = el('div');
   lang.className = 'row';
   for (const l of ['id', 'en'] as const) {
@@ -54,13 +158,13 @@ function showMenu() {
     if (l === i18n.lang) b.className = 'on';
     lang.append(b);
   }
-  menu.append(games, el('p', i18n.t('menu.difficulty')), diff, el('p', i18n.t('menu.language')), lang);
+  nodes.push(place(lang, { right: '3%', bottom: '4%' }));
+  menu.replaceChildren(...nodes);
   $('rotate').textContent = i18n.t('rotate.hint');
 }
 
 function start(def: MiniGameDef) {
-  menu.hidden = true;
-  resultEl.hidden = true;
+  show('play');
   pending = [];
   current = { def, match: new Match(def, { seed: (Date.now() & 0x7fffffff) >>> 0, difficulty }) };
 }
@@ -70,14 +174,14 @@ function showResult(def: MiniGameDef, m: Match) {
   const title = r.winner === 'draw' ? 'result.draw' : r.winner === 0 ? 'result.win' : 'result.lose';
   resultEl.replaceChildren(
     el('h2', i18n.t(title)),
-    el('p', `${i18n.t('hud.you')} ${i18n.t('result.score', { n: r.scores[0] })} · ${i18n.t('hud.cpu')} ${i18n.t('result.score', { n: r.scores[1] })}`),
+    el('p', `${names().you} ${i18n.t('result.score', { n: r.scores[0] })} · ${names().opponent} ${i18n.t('result.score', { n: r.scores[1] })}`),
     ...(r.tiebreak ? [el('p', i18n.t('result.tiebreak'))] : []),
   );
   const row = el('div');
   row.className = 'row';
   row.append(el('button', i18n.t('result.again'), () => start(def)), el('button', i18n.t('result.menu'), showMenu));
   resultEl.append(row);
-  resultEl.hidden = false;
+  show('result');
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -87,7 +191,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 const stepper = new FixedStepper(STEP_MS);
 let last = performance.now();
-let shownResult = false;
+let revealStart: number | null = null;
 function frame(now: number) {
   const steps = stepper.advance(now - last);
   last = now;
@@ -97,17 +201,24 @@ function frame(now: number) {
       match.step(pending);
       pending = [];
     }
-    render(ctx, match, i18n);
-    if (match.phase === 'result' && !shownResult) {
-      shownResult = true;
-      showResult(def, match);
-    } else if (match.phase !== 'result') shownResult = false;
+    if (match.result) {
+      revealStart ??= now;
+      renderReveal(ctx, match.result.scores, match.result.winner, now - revealStart, names());
+      if (now - revealStart >= REVEAL_MS + 400) showResult(def, match); // hold the final numbers briefly
+    } else {
+      revealStart = null;
+      render(ctx, match, i18n, names());
+    }
   } else {
+    revealStart = null;
     ctx.fillStyle = '#f2f2f2';
     ctx.fillRect(0, 0, W, H);
   }
   requestAnimationFrame(frame);
 }
 
-showMenu();
+$('start').onclick = showHome;
+$('mode-free').onclick = showMenu;
+$('mode-adv').onclick = showSoon;
+showTitle();
 requestAnimationFrame(frame);

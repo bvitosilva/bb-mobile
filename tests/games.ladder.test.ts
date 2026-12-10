@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ladder } from '../src/core/games/ladder';
-import type { LadderView, TapInput } from '../src/core/types';
+import type { LadderView } from '../src/core/games/ladder';
+import type { TapInput } from '../src/core/types';
 
 const at = (lane: 0 | 1, x: number): TapInput => ({ lane, x, y: 0.5 });
 const L = (lane: 0 | 1) => at(lane, 0.1);

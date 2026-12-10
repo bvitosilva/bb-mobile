@@ -27,4 +27,24 @@ describe('i18n', () => {
     const i = createI18n();
     expect(i.t('result.score', { n: 5 })).toContain('5');
   });
+  it('has mode select text in both languages', () => {
+    const i = createI18n();
+    for (const lang of ['id', 'en'] as const) {
+      i.setLang(lang);
+      for (const k of ['mode.free', 'mode.adventure', 'mode.soon'] as const) expect(i.t(k), `${lang}:${k}`).not.toBe('');
+    }
+    i.setLang('id');
+    expect(i.t('mode.free')).toBe('Main Bebas');
+  });
+  it('has the opponent name Ilham in one place, and the home flow texts', () => {
+    const i = createI18n();
+    expect(i.t('cpu.name')).toBe('Ilham');
+    for (const lang of ['id', 'en'] as const) {
+      i.setLang(lang);
+      for (const k of ['home.solo', 'home.friend', 'reveal.you'] as const) expect(i.t(k), `${lang}:${k}`).not.toBe('');
+    }
+    i.setLang('id');
+    expect(i.t('home.solo')).toBe('Main Sendiri');
+    expect(i.t('home.friend')).toBe('Lawan Teman');
+  });
 });

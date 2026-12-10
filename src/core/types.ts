@@ -1,3 +1,8 @@
+import type { BalloonView } from './games/balloon';
+import type { ClockView } from './games/clock';
+import type { LadderView } from './games/ladder';
+import type { MashView } from './games/mash';
+import type { OddView } from './games/odd';
 import type { TextKey } from './i18n';
 
 export type Lane = 0 | 1;
@@ -10,45 +15,6 @@ export interface TapInput {
   y: number;
 }
 
-export interface BalloonView {
-  kind: 'balloon';
-  lanes: [{ inflate: number; pops: number }, { inflate: number; pops: number }];
-}
-export interface LadderView {
-  kind: 'ladder';
-  lanes: [{ rungs: number; lastSide: 'left' | 'right' | null }, { rungs: number; lastSide: 'left' | 'right' | null }];
-}
-export interface ClockLane {
-  angle: number; // degrees, 0 = target (12 o'clock)
-  locked: boolean;
-  lastScore: number | null;
-}
-export interface ClockView {
-  kind: 'clock';
-  round: number;
-  rounds: number;
-  periodMs: number;
-  roundElapsedMs: number;
-  /** Time until the hand next reaches the target. */
-  msToTarget: number;
-  lanes: [ClockLane, ClockLane];
-}
-export interface OddLane {
-  cols: number;
-  rows: number;
-  cells: number[]; // colour index per cell
-  score: number;
-  lockedOut: boolean;
-  puzzle: number;
-}
-export interface OddView {
-  kind: 'odd';
-  lanes: [OddLane, OddLane];
-}
-export interface MashView {
-  kind: 'mash';
-  lanes: [{ taps: number }, { taps: number }];
-}
 export type GameView = BalloonView | LadderView | ClockView | OddView | MashView;
 
 export interface GameInstance {
@@ -60,8 +26,8 @@ export interface GameInstance {
   view(): GameView;
 }
 
-/** Plays lane 1 (the CPU). */
-export interface CpuBrain {
+/** Supplies the taps of the opponent's lane: a CPU brain here, a remote player online. */
+export interface Opponent {
   act(game: GameInstance, dtMs: number): TapInput[];
 }
 
@@ -71,5 +37,9 @@ export interface MiniGameDef {
   verbKey: TextKey;
   hintKey: TextKey;
   durationMs: number;
+  /** Highest score a player can reach. Reaching it ends the round early; the online server rejects anything above it. */
+  scoreCap: number;
   create(seed: number): GameInstance;
+  /** The CPU opponent for this game (plays lane 1). */
+  cpu(difficulty: Difficulty, seed: number): Opponent;
 }

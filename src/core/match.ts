@@ -1,105 +1,116 @@
-import { createCpuBrain } from './cpu';
 import { mash } from './games/mash';
-import type { CpuBrain, Difficulty, GameInstance, GameView, MiniGameDef, TapInput } from './types';
+import { INTRO_MS, Round, STEP_MS } from './round';
+import type { Difficulty, GameView, Lane, MiniGameDef, Opponent, TapInput } from './types';
+import { localVerdict, type Stage, type Verdict } from './verdict';
 
-export const STEP_MS = 16;
-export const INTRO_MS = 3000;
+export { INTRO_MS, STEP_MS };
 
-export type Phase = 'intro' | 'play' | 'tiebreak' | 'result';
+export type Phase = 'intro' | 'play' | 'waiting' | 'tiebreak-intro' | 'tiebreak' | 'result';
 
 export interface MatchResult {
-  winner: 0 | 1 | 'draw';
+  winner: Lane | 'draw';
   scores: readonly [number, number];
   tiebreak: boolean;
 }
 
+/** Who plays the other lane in a stage. Called once per stage, so an adapter is never reused. */
+export type OpponentFactory = (def: MiniGameDef, stage: Stage) => Opponent | null;
+
+/** The game's own CPU brain at the chosen difficulty. */
+export const cpuOpponents =
+  (difficulty: Difficulty, seed: number): OpponentFactory =>
+  (def, stage) =>
+    def.cpu(difficulty, seed + (stage === 'main' ? 0 : 1));
+
 export interface MatchOptions {
   seed: number;
   difficulty: Difficulty;
-  /** false = nobody plays lane 1 (tests, or a remote player later). Default true. */
-  cpu?: boolean;
+  /** Which lane this device plays. Default 0. */
+  localLane?: Lane;
+  /** Default: the CPU. Online: a remote player's adapter. `() => null` leaves the other lane idle. */
+  opponents?: OpponentFactory;
+  /** Who decides the outcome. Default: compare scores here. Online: the server. */
+  verdict?: Verdict;
 }
 
-/** One round: flash-card intro, play, optional 5s tie-breaker, result. Advance with step(). */
+/** A whole match: the main round, an optional tie-breaker round, then the result. */
 export class Match {
-  phase: Phase = 'intro';
   result: MatchResult | null = null;
-  private introElapsed = 0;
-  private readonly game: GameInstance;
-  private tie: GameInstance | null = null;
-  private readonly brain: CpuBrain | null;
-  private readonly tieBrain: CpuBrain | null;
+  private round: Round;
+  private stage: Stage = 'main';
+  private waiting = false;
+  private mainRound: Round;
+  readonly localLane: Lane;
+  private readonly opponents: OpponentFactory;
+  private readonly verdict: Verdict;
 
   constructor(
     readonly def: MiniGameDef,
     opts: MatchOptions,
   ) {
-    this.game = def.create(opts.seed);
-    const cpu = opts.cpu ?? true;
-    this.brain = cpu ? createCpuBrain(def.id, opts.difficulty, opts.seed) : null;
-    this.tieBrain = cpu ? createCpuBrain(mash.id, opts.difficulty, opts.seed + 1) : null;
+    this.localLane = opts.localLane ?? 0;
+    this.opponents = opts.opponents ?? cpuOpponents(opts.difficulty, opts.seed);
+    this.verdict = opts.verdict ?? localVerdict;
+    this.round = this.mainRound = this.newRound(def, 'main', def.create(opts.seed));
   }
 
-  get introLeftMs(): number {
-    return Math.max(0, INTRO_MS - this.introElapsed);
+  private newRound(def: MiniGameDef, stage: Stage, game: ReturnType<MiniGameDef['create']>): Round {
+    return new Round(game, { durationMs: def.durationMs, localLane: this.localLane, opponent: this.opponents(def, stage) });
+  }
+
+  get phase(): Phase {
+    if (this.result) return 'result';
+    if (this.waiting) return 'waiting';
+    const intro = this.round.phase === 'intro';
+    if (this.stage === 'tiebreak') return intro ? 'tiebreak-intro' : 'tiebreak';
+    return intro ? 'intro' : 'play';
+  }
+  /** The mini-game being played now: the chosen game, or the tie-breaker. */
+  get activeDef(): MiniGameDef {
+    return this.stage === 'main' ? this.def : mash;
   }
   /** Scores of the main mini-game. */
   get scores(): readonly [number, number] {
-    return this.game.scores;
+    return this.mainRound.scores;
   }
   get tiebreakScores(): readonly [number, number] | null {
-    return this.tie?.scores ?? null;
+    return this.stage === 'tiebreak' ? this.round.scores : null;
+  }
+  get introLeftMs(): number {
+    return this.round.introLeftMs;
   }
   get timeLeftMs(): number {
-    const g = this.phase === 'tiebreak' && this.tie ? this.tie : this.game;
-    const total = this.phase === 'tiebreak' ? mash.durationMs : this.def.durationMs;
-    return Math.max(0, total - g.elapsedMs);
+    return this.round.timeLeftMs;
   }
   /** View of whichever mini-game is currently being played. */
   view(): GameView {
-    return (this.phase === 'tiebreak' && this.tie ? this.tie : this.game).view();
+    return this.round.view();
   }
 
-  /** Advance one fixed step with this step's human taps. */
-  step(humanTaps: readonly TapInput[]): void {
-    switch (this.phase) {
-      case 'intro':
-        this.introElapsed += STEP_MS;
-        if (this.introElapsed >= INTRO_MS) this.phase = 'play';
-        return;
-      case 'play':
-        this.advance(this.game, this.brain, humanTaps);
-        if (this.game.finished) this.endMain();
-        return;
-      case 'tiebreak':
-        if (this.tie) this.advance(this.tie, this.tieBrain, humanTaps);
-        if (this.tie?.finished) this.endTiebreak(this.tie);
-        return;
-      case 'result':
-        return;
+  /** Advance one fixed step with this step's local taps. */
+  step(localTaps: readonly TapInput[]): void {
+    if (this.result) return;
+    if (!this.waiting) {
+      this.round.step(localTaps);
+      if (this.round.phase !== 'done') return;
+      this.waiting = true;
     }
+    this.askVerdict();
   }
 
-  private advance(g: GameInstance, brain: CpuBrain | null, human: readonly TapInput[]): void {
-    const taps = [...human.filter((t) => t.lane === 0), ...(brain ? brain.act(g, STEP_MS) : [])];
-    g.step(STEP_MS, taps);
-  }
-
-  private endMain(): void {
-    const [a, b] = this.game.scores;
-    if (a === b) {
-      this.tie = mash.create(0);
-      this.phase = 'tiebreak';
-    } else this.finish(a > b ? 0 : 1, false, this.game.scores);
-  }
-
-  private endTiebreak(t: GameInstance): void {
-    const [a, b] = t.scores;
-    this.finish(a === b ? 'draw' : a > b ? 0 : 1, true, this.game.scores);
-  }
-
-  private finish(winner: 0 | 1 | 'draw', tiebreak: boolean, scores: readonly [number, number]): void {
-    this.result = { winner, scores: [scores[0], scores[1]], tiebreak };
-    this.phase = 'result';
+  private askVerdict(): void {
+    const r = this.verdict.decide(this.stage, this.round.scores);
+    if (!r) return;
+    this.waiting = false;
+    if (r.kind === 'tiebreak') {
+      this.stage = 'tiebreak';
+      this.round = this.newRound(mash, 'tiebreak', mash.create(0));
+      return;
+    }
+    this.result = {
+      winner: r.kind === 'draw' ? 'draw' : r.winner,
+      scores: r.scores ?? this.mainRound.scores,
+      tiebreak: this.stage === 'tiebreak',
+    };
   }
 }
