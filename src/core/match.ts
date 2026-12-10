@@ -5,7 +5,7 @@ import type { CpuBrain, Difficulty, GameInstance, GameView, MiniGameDef, TapInpu
 export const STEP_MS = 16;
 export const INTRO_MS = 3000;
 
-export type Phase = 'intro' | 'play' | 'tiebreak' | 'result';
+export type Phase = 'intro' | 'play' | 'tiebreak-intro' | 'tiebreak' | 'result';
 
 export interface MatchResult {
   winner: 0 | 1 | 'draw';
@@ -71,6 +71,10 @@ export class Match {
         this.advance(this.game, this.brain, humanTaps);
         if (this.game.finished) this.endMain();
         return;
+      case 'tiebreak-intro':
+        this.introElapsed += STEP_MS;
+        if (this.introElapsed >= INTRO_MS) this.phase = 'tiebreak';
+        return;
       case 'tiebreak':
         if (this.tie) this.advance(this.tie, this.tieBrain, humanTaps);
         if (this.tie?.finished) this.endTiebreak(this.tie);
@@ -89,7 +93,8 @@ export class Match {
     const [a, b] = this.game.scores;
     if (a === b) {
       this.tie = mash.create(0);
-      this.phase = 'tiebreak';
+      this.introElapsed = 0;
+      this.phase = 'tiebreak-intro';
     } else this.finish(a > b ? 0 : 1, false, this.game.scores);
   }
 

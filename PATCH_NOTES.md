@@ -1,5 +1,16 @@
 # Patch notes
 
+## Unreleased
+### Added
+- Mode select screen using vito's art (`public/mode-select.png`). Left board (Main Bebas / Free Play) opens the game menu. Right board (Petualangan / Adventure) is locked: tapping it shows a "Segera hadir!" / "Coming soon!" toast. Flow is now title, mode select, game menu.
+- Flash-card intros and split-screen backdrops from vito's art for all four games and the tie-breaker (`public/art/*-intro.png`, `*-bg.png`), wired through an art manifest (`src/ui/art.ts`) with a test that every game has both files. Plain placeholder countdown in the bottom-right of each card. Art text is Indonesian only.
+- Tie-breaker now gets its own 3 s flash card (Adu Tap) before the 5 s mash, new phase `tiebreak-intro`.
+- Placeholder shapes are drawn on top of vito's backdrops; some overlap the art (for example the odd-one-out grid extends past the art's band). Layout to be decided by vito.
+- All art moved into `public/art/`. Art is about 14 MB of PNG in total, which is heavy for mobile; suggest WebP conversion later (vito's call, originals untouched).
+- i18n keys mode.free, mode.adventure, mode.soon. 88 tests in total.
+- `@types/node` dev dependency for the art manifest test.
+- Title screen using vito's art (`public/title.png`, untouched). An invisible tap target sits over the "Main Yuk!" pill in the art and opens the game menu. The art's text is Indonesian only (no English version yet).
+
 ## 2026-12-09 (v0 prototype)
 ### Added
 - v0 prototype scaffold: TypeScript + Vite + Vitest (`npm test`, `npm run typecheck`, `npm run build`).

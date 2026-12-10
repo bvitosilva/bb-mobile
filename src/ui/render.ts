@@ -1,5 +1,7 @@
 import type { I18n } from '../core/i18n';
+import { mash } from '../core/games/mash';
 import type { Match } from '../core/match';
+import { ART } from './art';
 import type { GameView } from '../core/types';
 
 /** Placeholder look: flat colours and plain shapes only. Final art is vito's call. */
@@ -9,6 +11,23 @@ const LANE_W = W / 2;
 const PALETTE = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8'];
 
 type Ctx = CanvasRenderingContext2D;
+
+const images = new Map<string, HTMLImageElement>();
+function image(src: string): HTMLImageElement {
+  let img = images.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    images.set(src, img);
+  }
+  return img;
+}
+const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
+/** Start loading all art up front so the first intro isn't blank. */
+for (const a of Object.values(ART)) {
+  image(a.intro);
+  image(a.backdrop);
+}
 
 function text(c: Ctx, s: string, x: number, y: number, size: number, color = '#222', align: CanvasTextAlign = 'center') {
   c.fillStyle = color;
@@ -90,22 +109,35 @@ export function render(c: Ctx, m: Match, i18n: I18n): void {
   c.fillStyle = '#f2f2f2';
   c.fillRect(0, 0, W, H);
 
-  if (m.phase === 'intro') {
+  if (m.phase === 'intro' || m.phase === 'tiebreak-intro') {
+    const def = m.phase === 'intro' ? m.def : mash;
     const left = Math.ceil(m.introLeftMs / 1000);
-    text(c, i18n.t(m.def.titleKey), W / 2, 200, 72);
-    text(c, i18n.t(m.def.verbKey), W / 2, 340, 110, '#c0392b');
-    text(c, i18n.t(m.def.hintKey), W / 2, 470, 36, '#555');
+    const art = ART[def.id];
+    const img = art && image(art.intro);
+    if (img && ready(img)) {
+      c.drawImage(img, 0, 0, W, H);
+      text(c, `${left}`, W - 50, H - 50, 56, '#555'); // placeholder countdown, look is vito's call
+      return;
+    }
+    text(c, i18n.t(def.titleKey), W / 2, 200, 72);
+    text(c, i18n.t(def.verbKey), W / 2, 340, 110, '#c0392b');
+    text(c, i18n.t(def.hintKey), W / 2, 470, 36, '#555');
     text(c, `${left}`, W / 2, 600, 80);
     return;
   }
 
   const v = m.view();
-  c.fillStyle = '#e4e4e4';
-  c.fillRect(0, 0, LANE_W, H);
+  const bg = ART[m.phase === 'tiebreak' ? 'mash' : m.def.id]?.backdrop;
+  const bgImg = bg ? image(bg) : undefined;
+  if (bgImg && ready(bgImg)) c.drawImage(bgImg, 0, 0, W, H);
+  else {
+    c.fillStyle = '#e4e4e4';
+    c.fillRect(0, 0, LANE_W, H);
+    c.fillStyle = '#888';
+    c.fillRect(LANE_W - 2, 0, 4, H);
+  }
   drawLane(c, v, 0, 0);
   drawLane(c, v, 1, LANE_W);
-  c.fillStyle = '#888';
-  c.fillRect(LANE_W - 2, 0, 4, H);
 
   text(c, i18n.t('hud.you'), 20, 30, 28, '#222', 'left');
   text(c, i18n.t('hud.cpu'), W - 20, 30, 28, '#222', 'right');

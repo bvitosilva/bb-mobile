@@ -27,4 +27,13 @@ describe('i18n', () => {
     const i = createI18n();
     expect(i.t('result.score', { n: 5 })).toContain('5');
   });
+  it('has mode select text in both languages', () => {
+    const i = createI18n();
+    for (const lang of ['id', 'en'] as const) {
+      i.setLang(lang);
+      for (const k of ['mode.free', 'mode.adventure', 'mode.soon'] as const) expect(i.t(k), `${lang}:${k}`).not.toBe('');
+    }
+    i.setLang('id');
+    expect(i.t('mode.free')).toBe('Main Bebas');
+  });
 });

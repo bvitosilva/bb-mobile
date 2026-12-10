@@ -2,6 +2,9 @@ export type Lang = 'id' | 'en';
 
 const id = {
     "menu.title": "Mainan Gabut",
+    "mode.free": "Main Bebas",
+    "mode.adventure": "Petualangan",
+    "mode.soon": "Segera hadir!",
     "menu.play": "Main",
     "menu.difficulty": "Kesulitan",
     "menu.language": "Bahasa",
@@ -45,6 +48,9 @@ export const DICT: Record<Lang, Record<TextKey, string>> = {
   id,
   en: {
     "menu.title": "Mainan Gabut",
+    "mode.free": "Free Play",
+    "mode.adventure": "Adventure",
+    "mode.soon": "Coming soon!",
     "menu.play": "Play",
     "menu.difficulty": "Difficulty",
     "menu.language": "Language",

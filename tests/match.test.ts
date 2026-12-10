@@ -44,11 +44,14 @@ describe('match', () => {
     expect(m.result?.winner).toBe(1);
   });
 
-  it('a tie goes to a 5 second mash tie-breaker', () => {
-    // ladder with nobody tapping: 0-0 tie. Use a cpu-less match to force it.
+  it('a tie shows the tie-breaker flash card, then a 5 second mash', () => {
+    // ladder with nobody tapping: 0-0 tie. cpu:false keeps lane 1 idle too.
     const m = new Match(ladder, { seed: 1, difficulty: 'easy', cpu: false });
     run(m, INTRO_MS + ladder.durationMs + 100);
+    expect(m.phase).toBe('tiebreak-intro');
+    while (m.phase === 'tiebreak-intro') m.step([L, L]); // taps during the card are ignored
     expect(m.phase).toBe('tiebreak');
+    expect(m.tiebreakScores).toEqual([0, 0]);
     run(m, 5100, () => [L, L]); // human mashes, lane 1 has no cpu so 0
     expect(m.phase).toBe('result');
     expect(m.result?.winner).toBe(0);
@@ -58,8 +61,15 @@ describe('match', () => {
   it('a tie after the tie-breaker is a draw', () => {
     const m = new Match(ladder, { seed: 1, difficulty: 'easy', cpu: false });
     run(m, INTRO_MS + ladder.durationMs + 100);
-    run(m, 5100);
+    run(m, 3200 + 5100);
     expect(m.result?.winner).toBe('draw');
+  });
+
+  it('introLeftMs also counts down on the tie-breaker card', () => {
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', cpu: false });
+    run(m, INTRO_MS + ladder.durationMs + 100);
+    expect(m.phase).toBe('tiebreak-intro');
+    expect(m.introLeftMs).toBeGreaterThan(2800);
   });
 
   it('the same seed and inputs give the same result', () => {

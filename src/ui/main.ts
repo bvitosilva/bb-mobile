@@ -13,6 +13,8 @@ const canvas = $<HTMLCanvasElement>('c');
 const ctx = canvas.getContext('2d')!;
 const menu = $('menu');
 const resultEl = $('result');
+const titleEl = $('title');
+const modeEl = $('mode');
 
 let difficulty: Difficulty = 'normal';
 let current: { def: MiniGameDef; match: Match } | null = null;
@@ -25,8 +27,39 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', onClick?: 
   return e;
 }
 
+function showTitle() {
+  current = null;
+  menu.hidden = true;
+  resultEl.hidden = true;
+  titleEl.hidden = false;
+  $('start').setAttribute('aria-label', i18n.t('menu.play'));
+  $('rotate').textContent = i18n.t('rotate.hint');
+}
+
+function showMode() {
+  current = null;
+  titleEl.hidden = true;
+  menu.hidden = true;
+  resultEl.hidden = true;
+  modeEl.hidden = false;
+  $('toast').hidden = true;
+  $('mode-free').setAttribute('aria-label', i18n.t('mode.free'));
+  $('mode-adv').setAttribute('aria-label', `${i18n.t('mode.adventure')} (${i18n.t('mode.soon')})`);
+}
+
+let toastTimer: number | undefined;
+function showSoon() {
+  const t = $('toast');
+  t.textContent = i18n.t('mode.soon');
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (t.hidden = true), 1500);
+}
+
 function showMenu() {
   current = null;
+  titleEl.hidden = true;
+  modeEl.hidden = true;
   resultEl.hidden = true;
   menu.hidden = false;
   menu.replaceChildren(el('h1', i18n.t('menu.title')), el('p', i18n.t('menu.pick')));
@@ -109,5 +142,8 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-showMenu();
+$('start').onclick = showMode;
+$('mode-free').onclick = showMenu;
+$('mode-adv').onclick = showSoon;
+showTitle();
 requestAnimationFrame(frame);
