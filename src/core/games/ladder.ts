@@ -1,7 +1,19 @@
-import type { LadderView, MiniGameDef, TapInput } from '../types';
+import type { Difficulty, MiniGameDef, TapInput } from '../types';
 import { TimedGame } from './base';
+import { cpuRng, cpuTap, RateTapper } from './cpu-kit';
 
 type Side = 'left' | 'right';
+
+export interface LadderLane {
+  rungs: number;
+  lastSide: Side | null;
+}
+export interface LadderView {
+  kind: 'ladder';
+  lanes: [LadderLane, LadderLane];
+}
+
+const CPU_TAPS_PER_SECOND = { easy: 3, normal: 5, hard: 7 } satisfies Record<Difficulty, number>;
 
 class LadderGame extends TimedGame {
   private readonly last: [Side | null, Side | null] = [null, null];
@@ -35,5 +47,17 @@ export const ladder: MiniGameDef = {
   verbKey: 'game.ladder.verb',
   hintKey: 'game.ladder.hint',
   durationMs: 15_000,
+  maxScore: 320, // about 21 taps/s for 15 s, every tap a climb
+  cpu(d, seed) {
+    const tapper = new RateTapper(CPU_TAPS_PER_SECOND[d], cpuRng(seed));
+    let left = true;
+    return {
+      act: (_g, dt) =>
+        Array.from({ length: tapper.take(dt) }, () => {
+          left = !left;
+          return cpuTap(left ? 0.1 : 0.9);
+        }),
+    };
+  },
   create: () => new LadderGame(),
 };

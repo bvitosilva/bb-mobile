@@ -1,5 +1,25 @@
 import { Rng } from '../rng';
-import type { ClockLane, ClockView, GameInstance, MiniGameDef, TapInput } from '../types';
+import type { Difficulty, GameInstance, MiniGameDef, TapInput } from '../types';
+import { cpuRng, cpuTap } from './cpu-kit';
+
+export interface ClockLane {
+  angle: number; // degrees, 0 = target (12 o'clock)
+  locked: boolean;
+  lastScore: number | null;
+}
+export interface ClockView {
+  kind: 'clock';
+  round: number;
+  rounds: number;
+  periodMs: number;
+  roundElapsedMs: number;
+  /** Time until the hand next reaches the target. */
+  msToTarget: number;
+  lanes: [ClockLane, ClockLane];
+}
+
+/** How far off (ms) the CPU taps, at most. */
+const CPU_ERROR_MS = { easy: 300, normal: 150, hard: 40 } satisfies Record<Difficulty, number>;
 
 export const CLOCK_PERIODS_MS = [1600, 1300, 1000] as const;
 const ROUND_TIMEOUT_MS = 4000;
@@ -97,5 +117,22 @@ export const clock: MiniGameDef = {
   verbKey: 'game.clock.verb',
   hintKey: 'game.clock.hint',
   durationMs: 12_000,
+  maxScore: 300, // 3 rounds of 100
+  cpu(d, seed) {
+    const rng = cpuRng(seed);
+    let round = -1;
+    let target = 0;
+    return {
+      act(g) {
+        const v = g.view();
+        if (v.kind !== 'clock') return [];
+        if (v.round !== round) {
+          round = v.round;
+          target = v.roundElapsedMs + v.msToTarget + (rng.next() * 2 - 1) * CPU_ERROR_MS[d]; // aim for the hand reaching 12
+        }
+        return !v.lanes[1].locked && v.roundElapsedMs >= target ? [cpuTap()] : [];
+      },
+    };
+  },
   create: (seed) => new ClockGame(seed),
 };

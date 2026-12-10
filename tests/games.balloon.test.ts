@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { balloon } from '../src/core/games/balloon';
-import type { BalloonView, TapInput } from '../src/core/types';
+import type { BalloonView } from '../src/core/games/balloon';
+import type { TapInput } from '../src/core/types';
 
 const tap = (lane: 0 | 1): TapInput => ({ lane, x: 0.5, y: 0.5 });
 const view = (g: ReturnType<typeof balloon.create>) => g.view() as BalloonView;

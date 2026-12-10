@@ -1,6 +1,15 @@
 # Patch notes
 
-## Unreleased
+## 2026-12-10 (architecture refactor, Phase 1 plan)
+### Changed
+- Architecture refactor (review candidates 1 and 2), behaviour unchanged for players:
+  - Each mini-game module now owns its CPU brain (`cpu`), score ceiling (`maxScore`) and view type. `src/core/cpu.ts` is gone; shared helpers are in `src/core/games/cpu-kit.ts`; `oddIndex` is exported from the odd-one-out module.
+  - `Match` is now built from `Round` (flash card plus fixed steps, `src/core/round.ts`), an `Opponent` adapter (CPU today, remote online) and a `Verdict` adapter (`src/core/verdict.ts`: local comparison today, server online). New options `localLane`, `opponent`, `verdict`; new phase `waiting` while a verdict is pending. `CpuBrain` is renamed `Opponent`.
+- Tests: 103 (was 88), including a test that no superhuman player can beat a game's `maxScore`.
+### Added
+- `docs/superpowers/plans/2026-12-10-phase1-online-1v1.md`: Phase 1 (online 1v1) implementation plan, 8 tasks, waiting for vito's review. No Phase 1 code yet.
+
+## 2026-12-10 (title, mode select, art)
 ### Added
 - Mode select screen using vito's art (`public/mode-select.png`). Left board (Main Bebas / Free Play) opens the game menu. Right board (Petualangan / Adventure) is locked: tapping it shows a "Segera hadir!" / "Coming soon!" toast. Flow is now title, mode select, game menu.
 - Flash-card intros and split-screen backdrops from vito's art for all four games and the tie-breaker (`public/art/*-intro.png`, `*-bg.png`), wired through an art manifest (`src/ui/art.ts`) with a test that every game has both files. Plain placeholder countdown in the bottom-right of each card. Art text is Indonesian only.

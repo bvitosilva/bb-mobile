@@ -4,6 +4,7 @@ import { balloon } from '../src/core/games/balloon';
 import { ladder } from '../src/core/games/ladder';
 import { INTRO_MS, Match, STEP_MS } from '../src/core/match';
 import type { TapInput } from '../src/core/types';
+import type { Verdict, VerdictResult } from '../src/core/verdict';
 
 const L: TapInput = { lane: 0, x: 0.1, y: 0.5 };
 const R: TapInput = { lane: 0, x: 0.9, y: 0.5 };
@@ -46,7 +47,7 @@ describe('match', () => {
 
   it('a tie shows the tie-breaker flash card, then a 5 second mash', () => {
     // ladder with nobody tapping: 0-0 tie. cpu:false keeps lane 1 idle too.
-    const m = new Match(ladder, { seed: 1, difficulty: 'easy', cpu: false });
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', opponent: null });
     run(m, INTRO_MS + ladder.durationMs + 100);
     expect(m.phase).toBe('tiebreak-intro');
     while (m.phase === 'tiebreak-intro') m.step([L, L]); // taps during the card are ignored
@@ -59,14 +60,14 @@ describe('match', () => {
   });
 
   it('a tie after the tie-breaker is a draw', () => {
-    const m = new Match(ladder, { seed: 1, difficulty: 'easy', cpu: false });
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', opponent: null });
     run(m, INTRO_MS + ladder.durationMs + 100);
     run(m, 3200 + 5100);
     expect(m.result?.winner).toBe('draw');
   });
 
   it('introLeftMs also counts down on the tie-breaker card', () => {
-    const m = new Match(ladder, { seed: 1, difficulty: 'easy', cpu: false });
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', opponent: null });
     run(m, INTRO_MS + ladder.durationMs + 100);
     expect(m.phase).toBe('tiebreak-intro');
     expect(m.introLeftMs).toBeGreaterThan(2800);
@@ -96,5 +97,52 @@ describe('match', () => {
     expect(m.introLeftMs).toBeGreaterThan(1900);
     run(m, 3000);
     expect(m.introLeftMs).toBe(0);
+  });
+
+  it('localLane 1 lets the guest tap their own (right) lane', () => {
+    const m = new Match(balloon, { seed: 1, difficulty: 'easy', opponent: null, localLane: 1 });
+    run(m, INTRO_MS + 100);
+    run(m, 1000, () => [{ lane: 1, x: 0.5, y: 0.5 }, { lane: 0, x: 0.5, y: 0.5 }]);
+    expect(m.scores[1]).toBeGreaterThan(0);
+    expect(m.scores[0]).toBe(0);
+  });
+
+  it('a custom opponent plays the other lane', () => {
+    const opp = { act: () => [{ lane: 1 as const, x: 0.9, y: 0.5 }, { lane: 1 as const, x: 0.1, y: 0.5 }] };
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', opponent: opp });
+    run(m, INTRO_MS + 100);
+    run(m, 200);
+    expect(m.scores[1]).toBeGreaterThan(0);
+  });
+
+  it('with an async verdict the match waits, then takes the verdict even if local scores say otherwise', () => {
+    let answer: VerdictResult | null = null;
+    const verdict: Verdict = { decide: () => answer };
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', opponent: null, verdict });
+    run(m, INTRO_MS + ladder.durationMs + 200, (i) => [i % 2 ? L : R]); // locally we are ahead 0
+    expect(m.phase).toBe('waiting');
+    run(m, 500);
+    expect(m.phase).toBe('waiting');
+    answer = { kind: 'winner', winner: 1, scores: [1, 9] };
+    run(m, 100);
+    expect(m.phase).toBe('result');
+    expect(m.result?.winner).toBe(1);
+    expect(m.result?.scores).toEqual([1, 9]);
+  });
+
+  it('a verdict can ask for the tie-breaker and then end in a draw', () => {
+    const seen: string[] = [];
+    const verdict: Verdict = {
+      decide: (stage) => {
+        seen.push(stage);
+        return stage === 'main' ? { kind: 'tiebreak' } : { kind: 'draw', scores: [3, 3] };
+      },
+    };
+    const m = new Match(ladder, { seed: 1, difficulty: 'easy', opponent: null, verdict });
+    run(m, INTRO_MS + ladder.durationMs + 100);
+    run(m, 3200 + 5200);
+    expect(seen).toEqual(['main', 'tiebreak']);
+    expect(m.result?.winner).toBe('draw');
+    expect(m.result?.tiebreak).toBe(true);
   });
 });

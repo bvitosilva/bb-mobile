@@ -1,6 +1,14 @@
 import { Rng } from '../rng';
-import type { BalloonView, MiniGameDef } from '../types';
+import type { Difficulty, MiniGameDef } from '../types';
 import { TimedGame } from './base';
+import { mashBrain } from './cpu-kit';
+
+export interface BalloonView {
+  kind: 'balloon';
+  lanes: [{ inflate: number; pops: number }, { inflate: number; pops: number }];
+}
+
+const CPU_TAPS_PER_SECOND = { easy: 3, normal: 5, hard: 7 } satisfies Record<Difficulty, number>;
 
 const POP_COUNT = 200;
 
@@ -43,5 +51,7 @@ export const balloon: MiniGameDef = {
   verbKey: 'game.balloon.verb',
   hintKey: 'game.balloon.hint',
   durationMs: 15_000,
+  maxScore: 40, // 20 taps/s for 15 s is 300 taps; a balloon needs at least 8
+  cpu: (d, seed) => mashBrain(CPU_TAPS_PER_SECOND[d], seed),
   create: (seed) => new BalloonGame(seed),
 };

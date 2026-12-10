@@ -1,5 +1,13 @@
-import type { GameView, MiniGameDef, TapInput } from '../types';
+import type { Difficulty, MiniGameDef, TapInput } from '../types';
 import { TimedGame } from './base';
+import { mashBrain } from './cpu-kit';
+
+export interface MashView {
+  kind: 'mash';
+  lanes: [{ taps: number }, { taps: number }];
+}
+
+const CPU_TAPS_PER_SECOND = { easy: 4, normal: 7, hard: 10 } satisfies Record<Difficulty, number>;
 
 /** 5 second tap-mash used as the tie-breaker. Not part of the Free Play list. */
 class MashGame extends TimedGame {
@@ -9,7 +17,7 @@ class MashGame extends TimedGame {
   protected onStep(_dt: number, taps: readonly TapInput[]): void {
     for (const t of taps) this.s[t.lane]++;
   }
-  view(): GameView {
+  view(): MashView {
     return { kind: 'mash', lanes: [{ taps: this.s[0] }, { taps: this.s[1] }] };
   }
 }
@@ -20,5 +28,7 @@ export const mash: MiniGameDef = {
   verbKey: 'game.mash.verb',
   hintKey: 'game.mash.hint',
   durationMs: 5000,
+  maxScore: 110, // about 21 taps/s for 5 s
+  cpu: (d, seed) => mashBrain(CPU_TAPS_PER_SECOND[d], seed),
   create: () => new MashGame(),
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { angleError, clock } from '../src/core/games/clock';
-import type { ClockView, TapInput } from '../src/core/types';
+import type { ClockView } from '../src/core/games/clock';
+import type { TapInput } from '../src/core/types';
 
 const tap = (lane: 0 | 1): TapInput => ({ lane, x: 0.5, y: 0.5 });
 const view = (g: ReturnType<typeof clock.create>) => g.view() as ClockView;

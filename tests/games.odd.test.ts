@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { odd } from '../src/core/games/odd';
-import type { OddView, TapInput } from '../src/core/types';
+import type { OddView } from '../src/core/games/odd';
+import type { TapInput } from '../src/core/types';
 
 const view = (g: ReturnType<typeof odd.create>) => g.view() as OddView;
 
